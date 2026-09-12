@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<!-- صفحة خاصة بعميل واحد — مالهاش لازمة في نتايج البحث، ومنع الفهرسة بيقلّل
+     اكتشاف العنوان من البوتات. مش حماية (العنوان ظاهر في المصدر لأي حد بيفتح
+     الصفحة) — مجرد إننا مانعلّقش لافتة على الشارع. -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<style>
+  :root{
+    --bg:#0F0F13; --bg-2:#17161C; --bg-3:#201E27; --line:#2E2B37;
+    --text:#ECE6DA; --dim:#9E978A; --gold:#C9A24B; --gold-hi:#E7C877;
+    --grad-gold:linear-gradient(135deg,#E7C877 0%,#C9A24B 55%,#A5813A 100%);
+    --green:#6FBF8B; --red:#D66E6E;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);font-size:14px;
+    background:radial-gradient(1200px 600px at 80% -10%,rgba(201,162,75,.09),transparent 60%),var(--bg);
+    min-height:100vh;-webkit-font-smoothing:antialiased}
+  input,button{font-family:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+
+  /* ── شاشة الرقم السري ── */
+  .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .gbox{width:100%;max-width:340px;background:var(--bg-2);border:1px solid var(--line);
+    border-radius:16px;padding:26px 22px;text-align:center}
+  .glogo{font-family:"Didot","Bodoni 72",Georgia,serif;font-size:22px;letter-spacing:.06em;
+    background:var(--grad-gold);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px}
+  .ghint{font-size:12px;color:var(--dim);margin-bottom:18px}
+  #pin{width:100%;text-align:center;font-size:26px;letter-spacing:.5em;padding:12px;
+    background:var(--bg-3);border:1px solid var(--line);border-radius:11px;color:var(--text);
+    direction:ltr;font-weight:700}
+  #pin:focus{outline:none;border-color:var(--gold)}
+  .gbtn{width:100%;margin-top:14px;padding:12px;border:none;border-radius:11px;
+    background:var(--grad-gold);color:#1C1608;font-weight:700;font-size:14px;cursor:pointer}
+  .gbtn:disabled{opacity:.55;cursor:default}
+  .gerr{margin-top:12px;font-size:12px;color:#eaa;min-height:16px}
+
+  /* ── المعرض ── */
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px;
+    padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .cname{font-size:19px;font-weight:700}
+  .ccount{font-size:12px;color:var(--dim)}
+  .month{font-size:12px;color:var(--gold);font-weight:700;margin:22px 0 10px;letter-spacing:.02em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg-2);
+    transition:border-color .15s}
+  .card:hover{border-color:var(--gold)}
+  .th{position:relative;height:112px;background:var(--bg-3);display:flex;align-items:center;
+    justify-content:center;cursor:pointer}
+  .th img{width:100%;height:100%;object-fit:cover}
+  .play{position:absolute;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .meta{padding:9px 11px}
+  .title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* «مكتمل» وتحتها التاريخ — سطرين منفصلين تحت كل فيديو */
+  .done{font-size:11px;color:var(--green);font-weight:700;margin-top:5px}
+  .date{font-size:11px;color:var(--dim);margin-top:1px}
+  .acts{display:flex;gap:6px;padding:0 11px 10px}
+  .acts a{flex:1;text-align:center;font-size:11px;padding:6px;border-radius:8px;
+    border:1px solid var(--line);color:var(--text);text-decoration:none;background:var(--bg-3)}
+  .acts a:hover{border-color:var(--gold)}
+  .empty{text-align:center;color:var(--dim);padding:60px 20px;font-size:13px}
+
+  /* ── المشغّل ── */
+  .plov{position:fixed;inset:0;background:rgba(0,0,0,.86);display:flex;align-items:center;
+    justify-content:center;z-index:60;padding:18px}
+  .plbox{width:min(940px,96vw);background:var(--bg-2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .plbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;
+    border-bottom:1px solid var(--line);font-size:13px}
+  .plbox iframe{width:100%;height:min(63vh,530px);border:0;display:block;background:#000}
+  .plx{background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;line-height:1}
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate">
+  <div class="gbox">
+    <div class="glogo">SAIF Studio</div>
+    <div class="ghint" id="ghint">اكتب الرقم السري عشان تشوف فيديوهاتك</div>
+    <input id="pin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+    <button class="gbtn" id="go">دخول</button>
+    <div class="gerr" id="gerr"></div>
+  </div>
+</div>
+
+<div id="app" class="wrap" style="display:none">
+  <div class="top">
+    <div>
+      <div class="cname" id="cname"></div>
+      <div class="ccount" id="ccount"></div>
+    </div>
+  </div>
+  <div id="body"></div>
+</div>
+
+<script>
+/* ── الصفحة دي بتشتغل في مكانين، بنفس الملف بالظبط ──────────────────
+   (أ) جوّه Apps Script  — doGet بيحطّ الرمز في <?= tok ?> والنداءات بتمشي
+       على google.script.run.
+   (ب) كصفحة ثابتة على استضافة تانية — الرمز بييجي من ?k= في الرابط
+       والنداءات بتمشي على fetch للسيرفر نفسه.
+
+   ليه (ب) موجودة أصلاً: لما متصفح العميل يبقى فيه أكتر من حساب جوجل،
+   جوجل بتعيد كتابة رابط script.google.com وتحقن فيه رقم الحساب
+   (/macros/u/N/s/<ID>/exec) — والمسار ده مالوش وجود لأي N، فبيرجّع 404
+   بصفحة درايف «عذرًا، يتعذر فتح الملف». اتأكدنا: /u/0/ و /u/1/ و /u/2/
+   كلهم بيقعوا، ومعرّف نشر غلط بيدّي رسالة **مختلفة** — يعني الرسالة دي
+   بصمة المسار ده تحديدًا. والفشل بيحصل قبل ما doGet تتنادى أصلاً.
+   الحل: الصفحة تتحمّل من نطاق تاني (مفيش إعادة كتابة)، والداتا تيجي
+   بـfetch — وده طلب فرعي مش تنقّل، فراوتر حسابات جوجل مالوش دعوة بيه.
+
+   نسخة واحدة بقصد: نسختين منفصلتين كانوا هيفرقوا عن بعض مع الوقت.    */
+var API_URL = "https://script.google.com/macros/s/AKfycbzLW0n5UoUrHvQ-Ez4Quj0g1n-9z70OLNojW1PWgFnfcLnC2U4t5Sk0-BGDiGpWufin/exec";
+var TOK = (function () {
+  // Apps Script بيستبدل الوسم ده بالرمز. لو فضل فيه "<" يبقى الصفحة
+  // اتقدّمت ثابتة ومحدش استبدله — ساعتها الرمز من الرابط.
+  var t = "<?= tok ?>";
+  if (t && t.indexOf("<") < 0) return t;
+  var m = /[?&]k=([A-Za-z0-9]+)/.exec(location.search || "");
+  return m ? m[1] : "";
+})();
+var AR_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function $(s){return document.querySelector(s)}
+function esc(s){return (s==null?'':''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmtDate(iso){var d=new Date(iso);if(!iso||isNaN(d))return '—';
+  return d.getDate()+' '+AR_MONTHS[d.getMonth()]+' '+d.getFullYear()}
+function ymKey(iso){var d=new Date(iso);if(!iso||isNaN(d))return '—';
+  return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
+function monthLabel(k){if(k==='—')return 'بدون تاريخ';var p=k.split('-');
+  return AR_MONTHS[(+p[1])-1]+' '+p[0]}
+
+function open_(action,payload){
+  // جوّه Apps Script: القناة الداخلية زي ما هي.
+  if (typeof google !== "undefined" && google.script && google.script.run) {
+    return new Promise(function(res,rej){
+      google.script.run.withSuccessHandler(function(s){
+        var r;try{r=JSON.parse(s)}catch(e){return rej(e)}res(r);
+      }).withFailureHandler(rej).rpc(action,JSON.stringify(payload||{}));
+    });
+  }
+  // برّه: doPost بيقرا الباراميترات من المستوى الأول مش متداخلة.
+  var body={action:action};
+  if(payload) for(var k in payload) if(payload.hasOwnProperty(k)) body[k]=payload[k];
+  // text/plain بقصد: Apps Script مابيدعمش preflight، وأي Content-Type تاني
+  // (زي application/json) بيخلّي المتصفح يبعت OPTIONS الأول والنداء بيفشل.
+  return fetch(API_URL,{method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(body)})
+    .then(function(r){return r.text()})
+    .then(function(t){return JSON.parse(t)});
+}
+
+/* الرقم بيتكتب كل مرة بقصد — مفيش تخزين ولا جلسة، فاللينك لوحده مايكفيش. */
+var busy=false;
+function enter(){
+  if(busy)return; var pin=($('#pin').value||'').trim();
+  busy=true;$('#go').disabled=true;$('#go').textContent='جارٍ الدخول…';$('#gerr').textContent='';
+  open_('portalOpen',{ptoken:TOK,pin:pin}).then(function(r){
+    busy=false;$('#go').disabled=false;$('#go').textContent='دخول';
+    if(!r||!r.ok){
+      $('#gerr').textContent = (r&&r.error==='TOO_MANY') ? 'محاولات كتير — استنى ١٥ دقيقة وجرّب تاني' :
+        (r&&r.error==='BAD_PIN') ? ('الرقم السري غلط'+(r.left>0?(' — فاضل '+r.left+' محاولة'):'')) :
+        (r&&r.error==='BAD_LINK') ? 'اللينك ده مش شغّال — كلّم الاستوديو' : 'تعذّر الاتصال — جرّب تاني';
+      $('#pin').value='';$('#pin').focus();return;
+    }
+    render(r);
+  }).catch(function(){busy=false;$('#go').disabled=false;$('#go').textContent='دخول';
+    $('#gerr').textContent='تعذّر الاتصال — جرّب تاني'});
+}
+$('#go').onclick=enter;
+$('#pin').addEventListener('keydown',function(e){if(e.key==='Enter')enter()});
+$('#pin').focus();
+
+function render(r){
+  $('#gate').style.display='none';$('#app').style.display='';
+  $('#cname').textContent=r.client||'';
+  $('#ccount').textContent=r.count?(r.count+' فيديو'):'';
+  var vids=r.videos||[];
+  if(!vids.length){$('#body').innerHTML='<div class="empty">مفيش فيديوهات متاحة لسه</div>';return}
+  var groups={},order=[];
+  vids.forEach(function(v){var k=ymKey(v.at);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(v)});
+  order.sort(function(a,b){return b.localeCompare(a)});
+  $('#body').innerHTML=order.map(function(k){
+    return '<div class="month">'+esc(monthLabel(k))+' · '+groups[k].length+'</div><div class="grid">'+
+      groups[k].map(function(v){
+        var cover=v.fileId?'<img src="https://drive.google.com/thumbnail?id='+encodeURIComponent(v.fileId)+'&sz=w400" loading="lazy" onerror="this.remove()">':'';
+        // drive.google.com/uc بيرجّع صفحة «Google can't scan this file for viruses»
+        // بدل الملف لأي حاجة أكبر من ~١٠٠ ميجا — يعني العميل بيدوس «تحميل» وميجيلوش
+        // حاجة. متأكَّد حيًّا على عميل حقيقي: ٦ من ٨ فيديوهات رجّعوا HTML مش فيديو.
+        // drive.usercontent.google.com/download بـ confirm=t بيعدّي الشاشة دي،
+        // وصلّح الستة كلهم في نفس الفحص.
+        var dl=v.fileId?('https://drive.usercontent.google.com/download?id='+encodeURIComponent(v.fileId)+'&export=download&confirm=t'):(v.folderLink||'');
+        return '<div class="card"><div class="th" data-f="'+esc(v.fileId)+'" data-n="'+esc(v.name)+'">'+
+          cover+'<span class="play">▶</span></div>'+
+          '<div class="meta"><div class="title" title="'+esc(v.name)+'">'+esc(v.name)+'</div>'+
+          '<div class="done">مكتمل</div><div class="date">'+esc(fmtDate(v.at))+'</div></div>'+
+          '<div class="acts">'+(dl?'<a href="'+esc(dl)+'" target="_blank" rel="noopener">⬇ تحميل</a>':'')+'</div></div>';
+      }).join('')+'</div>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.th'),function(t){
+    t.onclick=function(){var f=t.getAttribute('data-f');if(!f)return;play(f,t.getAttribute('data-n')||'')};
+  });
+}
+
+function play(fileId,name){
+  var ov=document.createElement('div');ov.className='plov';
+  ov.innerHTML='<div class="plbox"><div class="plbar"><span>'+esc(name)+'</span>'+
+    '<button class="plx" id="px">✕</button></div>'+
+    '<iframe src="https://drive.google.com/file/d/'+encodeURIComponent(fileId)+'/preview" allow="autoplay" allowfullscreen></iframe></div>';
+  ov.onclick=function(e){if(e.target===ov)ov.remove()};
+  document.body.appendChild(ov);
+  ov.querySelector('#px').onclick=function(){ov.remove()};
+}
+</script>
+</body>
+</html>
